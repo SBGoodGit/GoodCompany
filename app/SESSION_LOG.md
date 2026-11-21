@@ -113,3 +113,11 @@ Built to `GoodCompany_ClaudeCode_Opdracht_MVP1_StapA_Werkomgeving.md` on branch 
 
 **Step A, addition:** "How it works" button in every page heading and ⓘ icons at 11 functions, one popup, texts in `shared/help.ts` (BUILD_NOTES 117). Tests: 98 Vitest + 16 Playwright, all passing; build succeeds.
 
+
+## Step B — dashboard and GoodTrade
+
+Built to `GoodCompany_ClaudeCode_Opdracht_MVP1_StapB_Dashboard_GoodTrade.md` on branch `step-b-goodtrade`. Choices in `BUILD_NOTES.md` 118–126.
+
+- Dashboard tiles incl. contribution (equal share, remainder cent to the client) and turnover; `/goodtrade` hub; `/history`; `/disputes`; contract page in six tabs with `?tab=`.
+- **Tests:** 103 Vitest + 17 Playwright, all passing. Build succeeds. Screenshots in `docs/screenshots/step-b/`.
+- **Next:** Sander reviews; after "push" a preview appears; merge to `main` deploys to production.

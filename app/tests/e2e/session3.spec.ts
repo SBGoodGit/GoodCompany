@@ -36,7 +36,7 @@ async function completedContract(warranty = 0) {
 test('part 9: final approval produces the evaluation, invoices, fee statement; reviews with Rookie Stage', async ({ browser }) => {
   const { id, client, contractor, k } = await completedContract(0)
   const p = await pageFor(browser, client)
-  await p.goto(`/contracts/${id}`)
+  await p.goto(`/contracts/${id}?tab=completion`)
   await expect(p.getByTestId('contract-status')).toHaveText('closed')
   await expect(p.getByTestId('evaluation')).toContainText('Signed by the contractor (final delivery)')
   // Client gets a `received` invoice for 100% of the contract amount (P19)

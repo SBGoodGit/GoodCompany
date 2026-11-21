@@ -98,3 +98,7 @@ Plan and progress: `../../GoodCompany_Hosting_Plan_MVP1.md` (outside the reposit
 
 Every signed-in page now sits in the showcase's work environment: a sidebar with the modules (and greyed "Coming later" modules), a top bar with the SIMULATED label, notifications and an avatar menu, and a page heading with a subtitle; the showcase design tokens throughout. Logic, API and data are unchanged. Every page has a "How it works" button and key functions an ⓘ icon; all texts are in `shared/help.ts`. Choices in `BUILD_NOTES.md` 109–117; screenshots in `docs/screenshots/step-a/`.
 
+
+## 8. Step B — dashboard and GoodTrade
+
+Dashboard with real tiles (contribution to the Community Bank shared equally, turnover shown separately), GoodTrade hub, History, Disputes overview and six tabs on the contract page. Choices in `BUILD_NOTES.md` 118–126. Tests: 103 Vitest + 17 Playwright, all passing; `npm run build` succeeds. Screenshots (desktop and phone) in `docs/screenshots/step-b/`.

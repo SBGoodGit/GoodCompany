@@ -76,6 +76,27 @@ export const PAGE_HELP: Record<string, HelpEntry> = {
     ],
     basis: 'Build Spec §3.4, §5.3; D28',
   },
+  goodtrade: {
+    title: 'GoodTrade',
+    what: 'Everything that is running in one place: your open negotiations and your active contracts.',
+    steps: ['Continue an open negotiation with its button.', 'Open an active contract to follow escrow, milestones and changes.', 'Disputes and History hold the cases and what is finished.'],
+    know: ['The escrow chart shows what has been deposited and what is still to deposit. Payments to suppliers are never part of the client\'s view.', 'All balances are simulated.'],
+    basis: 'Build Spec §11',
+  },
+  history: {
+    title: 'History',
+    what: 'What is finished: closed negotiations with their outcome, closed contracts and contracts that ended unfinished, and settled or withdrawn disputes.',
+    steps: ['Filter by type, your role, period or status, or search on the job title.', 'Open a finished contract to see its estimate, which can serve as a reference for a new quote.'],
+    know: ['Workspaces and Contracts only show what is still running.'],
+    basis: 'Build Spec §11; Backlog review item 6',
+  },
+  disputes: {
+    title: 'Disputes',
+    what: 'All open and closed cases on your contracts, open cases first.',
+    steps: ['Open a case to read the messages and respond.', 'The Mediator due date shows when the Mediator period ends.'],
+    know: ['A Mediator keeps working from Cases.', 'A case is opened by an objection, by silence, or by a missed payment deadline.'],
+    basis: 'Build Spec §8; Backlog review item 7',
+  },
   contracts: {
     title: 'Contracts',
     what: 'Your signed contracts and the state of their escrow: the work you were chosen for, or the contractors you chose.',
@@ -86,6 +107,7 @@ export const PAGE_HELP: Record<string, HelpEntry> = {
     title: 'Contract',
     what: 'Everything about one contract: escrow, milestones, materials, changes, disputes and completion.',
     steps: [
+      'Six tabs split the page: Overview, Escrow & milestones, Changes, Disputes, Completion and Records. A counter shows open requests and open disputes.',
       'The client funds the escrow with the full contract amount.',
       'The contractor claims an agreed advance, pays suppliers from the materials budget, and requests completion of each phase with evidence.',
       'The client approves (money is released) or objects (only the disputed amount stays frozen).',
@@ -210,6 +232,17 @@ export const TOPIC_HELP: Record<string, HelpEntry> = {
     what: 'GoodCompany charges 2% of the contract value, which goes to the Community Bank.',
     know: ['The fee is part of the contract amount: the client deposits nothing on top.', 'It is frozen when the escrow is funded and transferred at completion.', 'If a contract is cancelled before any payout, no fee is charged.'],
     basis: 'Build Spec §7.1',
+  },
+  contribution: {
+    title: 'Your contribution to the Community Bank',
+    what: 'The platform fee of a contract is shared equally by the parties to it. This tile shows your share of the fees that were actually transferred.',
+    know: [
+      'With two parties (client and contractor) each takes half; an odd cent goes to the client.',
+      'Only fees actually transferred count: finished contracts and contracts that ended with a fee.',
+      'Turnover through GoodCompany is the sum of the contract values of those contracts. It is not your contribution times fifty.',
+      'Only you see your own figure; the fee batches of the Community Bank stay untraceable to contracts and people.',
+    ],
+    basis: 'Build Spec §7.1; D10',
   },
   budget: {
     title: 'Budget for this project',

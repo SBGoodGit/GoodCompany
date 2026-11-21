@@ -20,7 +20,7 @@ test('Path 1: fund → advance → supplier → completion → approval → hold
 
   // Client funds the escrow (step-up)
   const c = await pageFor(browser, client)
-  await c.goto(`/contracts/${contractId}`)
+  await c.goto(`/contracts/${contractId}?tab=escrow`)
   await expect(c.getByTestId('contract-status')).toHaveText('awaiting funding')
   await c.getByTestId('fund').click()
   await expect(c.getByTestId('step-up')).toContainText('€200.00 platform fee is frozen')
@@ -31,7 +31,7 @@ test('Path 1: fund → advance → supplier → completion → approval → hold
 
   // Contractor: advance, supplier payments 2,600 linked to the material line (sets it to ordered)
   const k = await pageFor(browser, contractor)
-  await k.goto(`/contracts/${contractId}`)
+  await k.goto(`/contracts/${contractId}?tab=escrow`)
   await k.getByTestId('claim-advance').click()
   await stepUp(k, contractor.password)
   await expect(k.getByTestId('notice')).toHaveText('Advance paid')
@@ -67,7 +67,7 @@ test('Path 1: fund → advance → supplier → completion → approval → hold
   await k.getByTestId('request-2').click()
   await stepUp(k, contractor.password)
   await expect(k.getByTestId('notice')).toHaveText('Completion requested')
-  await c.goto(`/contracts/${contractId}`)
+  await c.goto(`/contracts/${contractId}?tab=escrow`)
   await expect(c.getByTestId('open-request')).toContainText('€2,800.00 requested')
   await c.getByTestId('respond').click() // approve is the default
   await stepUp(c, client.password)

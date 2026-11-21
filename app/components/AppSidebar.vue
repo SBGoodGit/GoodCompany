@@ -12,9 +12,11 @@ const items = computed<Item[]>(() => {
   const list: Item[] = [
     { to: '/dashboard', label: 'Dashboard', icon: '◆', match: ['/dashboard'], test: 'dashboard' },
     { to: '/jobs', label: 'Marketplace', icon: '▤', match: ['/jobs'], test: 'marketplace' },
-    { to: '/workspaces', label: 'GoodTrade', icon: '⇄', match: [], test: 'goodtrade' },
+    { to: '/goodtrade', label: 'GoodTrade', icon: '⇄', match: ['/goodtrade'], test: 'goodtrade' },
     { to: '/workspaces', label: 'Workspaces', icon: '', match: ['/workspaces'], sub: true, test: 'workspaces' },
-    { to: '/contracts', label: 'Contracts', icon: '', match: ['/contracts', '/disputes'], sub: true, test: 'contracts' },
+    { to: '/contracts', label: 'Contracts', icon: '', match: ['/contracts'], sub: true, test: 'contracts' },
+    { to: '/disputes', label: 'Disputes', icon: '', match: ['/disputes'], sub: true, test: 'disputes' },
+    { to: '/history', label: 'History', icon: '', match: ['/history'], sub: true, test: 'history' },
     { to: '/contacts', label: 'Contacts', icon: '◔', match: ['/contacts'], test: 'contacts' },
     { to: '/community-bank', label: 'Community Bank', icon: '◈', match: ['/community-bank'], test: 'community-bank' },
     { to: '/invoices', label: 'Invoices', icon: '▧', match: ['/invoices'], test: 'invoices' },

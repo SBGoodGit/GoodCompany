@@ -53,7 +53,7 @@ test('Path 2: objection → Mediator activation → advice after 48h notice → 
 
   // Client objects to the whole final delivery (5,000 requested: 3,000 final + 3,000 unspent materials − 1,000 holdback)
   const c = await pageFor(browser, client)
-  await c.goto(`/contracts/${id}`)
+  await c.goto(`/contracts/${id}?tab=escrow`)
   await expect(c.getByTestId('open-request')).toContainText('Final delivery — €5,000.00 requested')
   await c.getByTestId('mode-object').check()
   await c.getByTestId('objection-reason').fill('Two doors do not close and the worktop is scratched.')
@@ -69,7 +69,7 @@ test('Path 2: objection → Mediator activation → advice after 48h notice → 
 
   // Contractor activates the Mediator alone
   const k = await pageFor(browser, contractor)
-  await k.goto(`/contracts/${id}`)
+  await k.goto(`/contracts/${id}?tab=disputes`)
   await k.getByTestId('dispute-link').click()
   await k.getByTestId('activate-mediator').click()
   await stepUp(k, contractor.password)
@@ -112,7 +112,7 @@ test('Path 2: objection → Mediator activation → advice after 48h notice → 
   await expect(k.getByTestId('dispute-status')).toHaveText('settled')
 
   // Settlement concluded the final delivery: completed, fee transferred, holdback for the warranty
-  await k.goto(`/contracts/${id}`)
+  await k.goto(`/contracts/${id}?tab=disputes`)
   await expect(k.getByTestId('contract-status')).toHaveText('completed')
   const [row] = await sql`select e.disputed_amount, e.holdback_amount, e.fee_transferred,
       (select balance from simulated_balances where user_id = ${contractor.id}) as contractor,

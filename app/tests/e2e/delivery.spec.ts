@@ -66,7 +66,7 @@ test('material-only delivery: no holdback, line status, final approval closes th
   expect(e.material_lines).toEqual([{ id: tiles.id, position: 1, description: 'Ceramic roof tiles', status: 'ordered' }])
   await call(k.token, 'POST', `/api/contracts/${contractId}/material-lines/${tiles.id}`, { status: 'delivered' })
   await expect(call(c.token, 'POST', `/api/contracts/${contractId}/material-lines/${tiles.id}`, { status: 'not_ordered' })).rejects.toThrow(/Only the contractor/)
-  await cp.goto(`/contracts/${contractId}`)
+  await cp.goto(`/contracts/${contractId}?tab=escrow`)
   await expect(cp.getByTestId('material-line-1').getByTestId('material-status-tag')).toHaveText('delivered')
   await expect(cp.getByTestId('materials')).not.toContainText('9,500')
 

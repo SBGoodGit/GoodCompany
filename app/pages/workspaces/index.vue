@@ -1,13 +1,13 @@
 <script setup lang="ts">
 const api = useApi()
 const list = ref<any[]>([])
-onMounted(async () => { list.value = await api('/api/workspaces') })
+onMounted(async () => { list.value = (await api('/api/workspaces')).filter((w: any) => w.stage !== 'closed') })
 </script>
 <template>
   <div>
-    <h2 class="section-title">Negotiation workspaces</h2>
-    <div class="card">
-      <p v-if="!list.length" class="muted">No workspaces yet. Contractors open one by responding to a job.</p>
+    <div class="row"><h2 class="section-title">Negotiation workspaces</h2><span class="spacer" /><NuxtLink to="/history" class="hist-link" data-test="history-link">History →</NuxtLink></div>
+    <div class="card" style="margin-top: 12px">
+      <p v-if="!list.length" class="muted">No open workspaces. Contractors open one by responding to a job.</p>
       <table v-else>
         <thead><tr><th>Job</th><th>With</th><th>You are</th><th>Stage</th><th>Last activity</th></tr></thead>
         <tbody><tr v-for="w in list" :key="w.id">
