@@ -21,6 +21,22 @@ async function load() {
   e.value = escrow
   ev.value = evaluation
 }
+// Tabs (step B): the tab is in the address (?tab=escrow), so notifications and links can open the right one.
+const TABS = [
+  { key: 'overview', label: 'Overview' }, { key: 'escrow', label: 'Escrow & milestones' }, { key: 'changes', label: 'Changes' },
+  { key: 'disputes', label: 'Disputes' }, { key: 'completion', label: 'Completion' }, { key: 'records', label: 'Records' },
+]
+const router = useRouter()
+const tab = computed(() => {
+  const q = String(route.query.tab ?? '')
+  if (TABS.some((t) => t.key === q)) return q
+  return status.value === 'active' ? 'escrow' : 'overview'
+})
+const setTab = (k: string) => router.replace({ query: { ...route.query, tab: k } })
+const counter = (k: string) => (k === 'escrow' ? openRequests.value.length : k === 'disputes' ? openDisputes.value.length : 0)
+// Full trajectory of a contract, after negotiation.
+const TRAJECTORY = ['Negotiated', 'Signed', 'Funded', 'Delivery', 'Final approval', 'Warranty', 'Closed']
+const trajectoryIndex = computed(() => ({ awaiting_funding: 2, active: anyFinalRequest.value ? 4 : 3, completed: 5, closed: 7, ended_unfinished: -1 } as Record<string, number>)[status.value] ?? 0)
 const review = reactive({ rating: 5, motivation: '' })
 const discrepancy = ref('')
 onMounted(load)
@@ -112,6 +128,47 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
     <div v-if="error" class="error" data-test="error">{{ error }}</div>
     <div v-if="notice" class="info" data-test="notice">{{ notice }}</div>
 
+    <div class="tabs" role="tablist" data-test="contract-tabs">
+      <button v-for="t in TABS" :key="t.key" type="button" role="tab" :class="{ active: tab === t.key }" :aria-selected="tab === t.key" :data-test="`tab-${t.key}`" @click="setTab(t.key)">
+        {{ t.label }}<span v-if="counter(t.key)" class="count" :data-test="`tab-count-${t.key}`">{{ counter(t.key) }}</span>
+      </button>
+    </div>
+
+    <div v-if="tab === 'overview'" data-test="tab-overview-content">
+      <!-- Overview -->
+      <div data-test="overview-content">
+        <div class="card small">
+          <UiCardHead title="Trajectory" icon="⇄" />
+          <UiStageStepper v-if="status !== 'ended_unfinished'" :stages="TRAJECTORY" :current="trajectoryIndex" />
+          <p v-else class="muted">This contract ended unfinished.</p>
+          <div>Status: <span class="tag">{{ status === 'completed' ? 'in warranty' : status.replaceAll('_', ' ') }}</span></div>
+          <div>Client: {{ name(d.contract.client_id) }} · Contractor: {{ name(d.contract.contractor_id) }} · Mediator: {{ name(d.contract.mediator_id) }}</div>
+          <div>Amount {{ money(s.quote.total_amount) }} · warranty {{ s.terms.warranty_period_days }} days · execution {{ s.terms.execution_period_days }} days</div>
+          <p v-if="status === 'awaiting_funding'" class="muted">Waiting for the escrow to be funded — see <a href="#" @click.prevent="setTab('escrow')">Escrow &amp; milestones</a>.</p>
+        </div>
+        <div class="card small" data-test="overview-scope">
+          <UiCardHead title="Scope of work" icon="▤" />
+          <p style="white-space: pre-line; margin: 0">{{ s.quote.scope_of_work || '—' }}</p>
+        </div>
+        <div v-if="s.quote.estimate" class="card small" data-test="overview-estimate">
+          <UiCardHead title="Estimate" icon="▧" />
+          <table v-if="s.quote.estimate.detail_level === 'lines'">
+            <thead><tr><th>Section</th><th>Description</th><th>Quantity</th><th>Unit price</th><th>Amount</th><th>Phase</th></tr></thead>
+            <tbody><tr v-for="(l, i) in s.quote.estimate.lines" :key="i">
+              <td>{{ s.quote.estimate.sections.find((x: any) => x.key === l.section)?.title }}</td><td>{{ l.description }}</td>
+              <td>{{ l.quantity }} {{ l.unit }}</td><td>{{ money(l.unit_price) }}</td><td>{{ money(l.amount) }}</td><td>{{ l.phase }}</td>
+            </tr></tbody>
+          </table>
+          <table v-else>
+            <thead><tr><th>Section</th><th>Amount</th></tr></thead>
+            <tbody><tr v-for="x in s.quote.estimate.sections" :key="x.key"><td>{{ x.title }}</td><td>{{ money(x.amount) }}</td></tr></tbody>
+          </table>
+          <p class="muted" style="margin-bottom: 0">Platform fee {{ money(s.quote.fee_amount) }} · total {{ money(s.quote.total_amount) }}. For a finished contract this estimate can serve as a reference for a new quote.</p>
+        </div>
+      </div>
+
+    </div>
+    <div v-if="tab === 'escrow'" data-test="tab-escrow-content">
     <!-- Funding -->
     <div v-if="status === 'awaiting_funding'" class="card">
       <h3>Funding <HelpInfo topic="fee" /></h3>
@@ -233,33 +290,6 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
       </details>
     </div>
 
-    <!-- Repair agreements: request approval of the repair -->
-    <div v-for="ra in effectiveRepairs" :key="ra.id" class="card small">
-      <h3>Repair agreement</h3>
-      <p>{{ ra.description }} — held in escrow: <b>{{ money(ra.held_amount) }}</b></p>
-      <div v-if="isContractor && !openRequests.some((r: any) => r.repair_agreement_id === ra.id)" class="row">
-        <input v-model="evidence[ra.id]" placeholder="Evidence that the repair is done" style="flex: 1" />
-        <button class="btn small" @click="doAction('request_completion', { repair_agreement_id: ra.id, evidence_text: evidence[ra.id] }, 'Repair reported')">Report repair done</button>
-      </div>
-    </div>
-
-    <!-- Disputes -->
-    <div v-if="e.disputes.length" class="card">
-      <h3>Disputes <HelpInfo topic="dispute" /></h3>
-      <div v-for="x in e.disputes" :key="x.id" class="row small">
-        <NuxtLink :to="`/disputes/${x.id}`" data-test="dispute-link">Case: {{ x.trigger.replace('_', ' ') }}</NuxtLink>
-        <span>{{ money(x.disputed_amount) }}</span>
-        <span class="tag" :class="{ orange: !['settled', 'withdrawn'].includes(x.status) }">{{ x.status.replaceAll('_', ' ') }}</span>
-        <span v-if="x.mediator_due_at && !['settled', 'withdrawn'].includes(x.status)" class="muted">mediator period until {{ x.mediator_due_at.slice(0, 10) }}</span>
-      </div>
-    </div>
-    <div v-if="isClient && status === 'completed'" class="card small">
-      <h3>Warranty objection <HelpInfo topic="holdback" /></h3>
-      <p class="muted">Freezes unclaimed holdback tranches up to the amount you state. Tranches already claimed are final.</p>
-      <div class="grid2"><div><label>Amount</label><input v-model="warrantyObjection.amount" inputmode="decimal" /></div><div><label>Reason</label><input v-model="warrantyObjection.reason" /></div></div>
-      <button class="btn danger small" style="margin-top: 0.5rem" @click="doAction('object', { disputed_amount: warrantyObjection.amount, reason: warrantyObjection.reason }, 'Warranty objection recorded')">Object</button>
-    </div>
-
     <!-- Materials: order status per third-party line (D29); supplier payments for the contractor only -->
     <div v-if="e.material_lines.length || (isContractor && status === 'active')" class="card small" data-test="materials">
       <h3>Materials bought from third parties <HelpInfo topic="materials" /></h3>
@@ -290,6 +320,18 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
           @click="doAction('pay_supplier', { supplier_email: supplier.email, amount: supplier.amount, material_line_ids: supplier.lines, supplier_not_connected: supplier.notConnected }, 'Supplier paid')">Pay supplier</button>
         <table v-if="e.supplier_payments.length" style="margin-top: 0.5rem"><tbody><tr v-for="(p, i) in e.supplier_payments" :key="i"><td>{{ p.supplier_email }}</td><td>{{ money(p.amount) }}</td><td>{{ new Date(p.signed_at).toLocaleDateString() }}</td></tr></tbody></table>
       </template>
+    </div>
+
+    </div>
+    <div v-if="tab === 'changes'" data-test="tab-changes-content">
+    <!-- Repair agreements: request approval of the repair -->
+    <div v-for="ra in effectiveRepairs" :key="ra.id" class="card small">
+      <h3>Repair agreement</h3>
+      <p>{{ ra.description }} — held in escrow: <b>{{ money(ra.held_amount) }}</b></p>
+      <div v-if="isContractor && !openRequests.some((r: any) => r.repair_agreement_id === ra.id)" class="row">
+        <input v-model="evidence[ra.id]" placeholder="Evidence that the repair is done" style="flex: 1" />
+        <button class="btn small" @click="doAction('request_completion', { repair_agreement_id: ra.id, evidence_text: evidence[ra.id] }, 'Repair reported')">Report repair done</button>
+      </div>
     </div>
 
     <!-- Change Orders -->
@@ -338,10 +380,6 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
           <p class="muted">Splits the remaining balance; the contract closes. No fee if cancelled in full before any payout; otherwise the fee only on what was paid out.</p>
           <div class="row"><input v-model="settlement.to_contractor" placeholder="Amount to the contractor" style="flex: 1" /><button class="btn danger small" @click="doAction('mutual_settlement', { to_contractor: settlement.to_contractor || '0' }, 'Proposed; the other party must sign')">Propose</button></div>
         </div>
-        <div>
-          <b>Replace the Mediator</b> <span class="muted">(both parties sign)</span>
-          <div class="row"><input v-model="newMediator" placeholder="Mediator user id" style="flex: 1" /><button class="btn secondary small" @click="doAction('replace_mediator', { mediator_id: newMediator }, 'Proposed')">Propose</button></div>
-        </div>
         <div v-if="anyFinalRequest || status === 'completed'">
           <b>Extra work as a linked contract</b>
           <p class="muted">Own escrow, funded separately. It can be signed once this contract is paid out, at least in part.</p>
@@ -353,6 +391,34 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
       <div v-for="w in e.nested_workspaces.filter((x: any) => x.stage !== 'closed')" :key="w.id">Negotiation for extra work: <NuxtLink :to="`/workspaces/${w.id}`">{{ w.stage }}</NuxtLink></div>
     </div>
 
+    </div>
+    <div v-if="tab === 'disputes'" data-test="tab-disputes-content">
+    <!-- Disputes -->
+    <div v-if="e.disputes.length" class="card">
+      <h3>Disputes <HelpInfo topic="dispute" /></h3>
+      <div v-for="x in e.disputes" :key="x.id" class="row small">
+        <NuxtLink :to="`/disputes/${x.id}`" data-test="dispute-link">Case: {{ x.trigger.replace('_', ' ') }}</NuxtLink>
+        <span>{{ money(x.disputed_amount) }}</span>
+        <span class="tag" :class="{ orange: !['settled', 'withdrawn'].includes(x.status) }">{{ x.status.replaceAll('_', ' ') }}</span>
+        <span v-if="x.mediator_due_at && !['settled', 'withdrawn'].includes(x.status)" class="muted">mediator period until {{ x.mediator_due_at.slice(0, 10) }}</span>
+      </div>
+    </div>
+    <div v-if="isClient && status === 'completed'" class="card small">
+      <h3>Warranty objection <HelpInfo topic="holdback" /></h3>
+      <p class="muted">Freezes unclaimed holdback tranches up to the amount you state. Tranches already claimed are final.</p>
+      <div class="grid2"><div><label>Amount</label><input v-model="warrantyObjection.amount" inputmode="decimal" /></div><div><label>Reason</label><input v-model="warrantyObjection.reason" /></div></div>
+      <button class="btn danger small" style="margin-top: 0.5rem" @click="doAction('object', { disputed_amount: warrantyObjection.amount, reason: warrantyObjection.reason }, 'Warranty objection recorded')">Object</button>
+    </div>
+
+      <div v-if="['active', 'completed'].includes(status)" class="card small">
+        <h3>Mediator</h3>
+        <div>
+          <b>Replace the Mediator</b> <span class="muted">(both parties sign)</span>
+          <div class="row"><input v-model="newMediator" placeholder="Mediator user id" style="flex: 1" /><button class="btn secondary small" @click="doAction('replace_mediator', { mediator_id: newMediator }, 'Proposed')">Propose</button></div>
+        </div>
+      </div>
+    </div>
+    <div v-if="tab === 'completion'" data-test="tab-completion-content">
     <!-- Final evaluation, invoices, reviews (§5.6, §7.8) -->
     <div v-if="ev && (ev.evaluation || ev.invoices.length || ev.can_review || ev.reviews.length)" class="card small" data-test="evaluation">
       <h3>Final evaluation</h3>
@@ -376,6 +442,8 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
       </form>
     </div>
 
+    </div>
+    <div v-if="tab === 'records'" data-test="tab-records-content">
     <!-- Frozen contract and audit trail -->
     <details class="card small">
       <summary><b>Contract, terms and mandatory clauses</b></summary>
@@ -393,5 +461,6 @@ const actionFor = (cid: string) => (e.value?.actions ?? []).find((a: any) => a.a
       <summary><b>Audit trail</b></summary>
       <table><tbody><tr v-for="(a, i) in d.audit_trail" :key="i"><td>{{ new Date(a.timestamp).toLocaleString() }}</td><td>{{ a.event_type.replaceAll('_', ' ') }}</td><td>{{ a.actor_name ?? 'system' }}</td></tr></tbody></table>
     </details>
+    </div>
   </div>
 </template>
